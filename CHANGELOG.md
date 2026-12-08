@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Credentials from the environment** (2026-12-08): `aws-access-key-id` and `aws-secret-access-key` are now optional, both or neither
+  - Neither: the S3 client gets no credentials and the AWS SDK's default chain supplies them (`AWS_ACCESS_KEY_ID`/`AWS_SECRET_ACCESS_KEY`/`AWS_SESSION_TOKEN`, web identity, instance role). This lets a role assumed with GitHub's OIDC token by `aws-actions/configure-aws-credentials` reach the action; its temporary credentials need a session token, which no input takes
+  - Both: unchanged, the keys are passed to the S3 client as before. Only one: the action fails with a clear error
+  - `Config.s3ClientConfig()` builds the client settings for both restore and save; `S3Config.credentials` is optional
+  - Logs which kind of credentials it uses (`access key inputs` or `default credential chain`), never the values
+  - Tests: new `config.test.ts`; `inputs.test.ts` and `save.test.ts` cover both modes; `edge-cases.test.ts` no longer lists the key inputs as required
+  - Why: SkimSafe-AB/workflows adds an `aws-oidc-enabled` switch that signs in as a role instead of with keys
+  - Status: merged to `main` on 2026-12-08 (from `feature/default-credential-chain`); jest 82 passed (1 skipped, as before), `tsc --noEmit` clean, `dist/` rebuilt with ncc (a rebuild of the unchanged source was byte-identical). Not yet run on GitHub. The 4 eslint errors are older and in untouched files (`utils/cache.ts`, `utils/github.ts`, `__tests__/s3.test.ts`)
+
 ### Fixed
 - **Cache Filename Conflicts**: Fixed issue where multiple concurrent cache operations would conflict by using the same hardcoded archive filename
   - Changed from hardcoded `cache.tar.gz`/`cache.tar.zst` to using the S3 key basename as the local archive filename

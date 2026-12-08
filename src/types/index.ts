@@ -33,7 +33,11 @@ export interface CacheOperationResult {
 
 export interface S3Config {
   region: string;
-  credentials: {
+  /**
+   * Static access keys. Absent: the AWS SDK's default credential chain
+   * supplies them (environment variables, web identity, instance role).
+   */
+  credentials?: {
     accessKeyId: string;
     secretAccessKey: string;
   };

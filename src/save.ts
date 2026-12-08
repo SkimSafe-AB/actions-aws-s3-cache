@@ -34,16 +34,7 @@ export async function run(): Promise<void> {
     }
 
     // Initialize S3 client
-    const s3Client = new S3CacheClient(
-      {
-        region: config.input.awsRegion,
-        credentials: {
-          accessKeyId: config.input.awsAccessKeyId,
-          secretAccessKey: config.input.awsSecretAccessKey
-        }
-      },
-      config.input.s3Bucket
-    );
+    const s3Client = new S3CacheClient(config.s3ClientConfig(), config.input.s3Bucket);
 
     // Generate cache key
     const s3Key = config.generateS3Key();

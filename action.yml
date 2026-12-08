@@ -15,11 +15,13 @@ inputs:
 
   # AWS Configuration
   aws-access-key-id:
-    description: 'AWS access key ID'
-    required: true
+    description: >-
+      AWS access key ID. Leave it and aws-secret-access-key empty to use the AWS credentials
+      of the environment instead, e.g. a role assumed by aws-actions/configure-aws-credentials
+    required: false
   aws-secret-access-key:
-    description: 'AWS secret access key'
-    required: true
+    description: 'AWS secret access key. Passed together with aws-access-key-id, or neither'
+    required: false
   aws-region:
     description: 'AWS region'
     required: true

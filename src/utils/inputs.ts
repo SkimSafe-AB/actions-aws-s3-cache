@@ -9,8 +9,9 @@ export function getInputs(): CacheInputs {
   const key = core.getInput('key', { required: true, trimWhitespace: true });
   const pathsInput = core.getInput('path', { required: true, trimWhitespace: true });
   const restoreKeysInput = core.getInput('restore-keys', { trimWhitespace: true });
-  const awsAccessKeyId = core.getInput('aws-access-key-id', { required: true, trimWhitespace: true });
-  const awsSecretAccessKey = core.getInput('aws-secret-access-key', { required: true, trimWhitespace: true });
+  // Both or neither: without them the SDK's default credential chain is used.
+  const awsAccessKeyId = core.getInput('aws-access-key-id', { trimWhitespace: true });
+  const awsSecretAccessKey = core.getInput('aws-secret-access-key', { trimWhitespace: true });
   const awsRegion = core.getInput('aws-region', { required: true, trimWhitespace: true });
   const s3Bucket = core.getInput('s3-bucket', { required: true, trimWhitespace: true });
   const s3Prefix = core.getInput('s3-prefix', { trimWhitespace: true }) || 'github-actions-cache';
@@ -43,6 +44,10 @@ export function getInputs(): CacheInputs {
   // Validate compression level (only if it's a valid number)
   if (!isNaN(compressionLevel) && (compressionLevel < 1 || compressionLevel > 9)) {
     throw new Error('compression-level must be between 1 and 9');
+  }
+
+  if (Boolean(awsAccessKeyId) !== Boolean(awsSecretAccessKey)) {
+    throw new Error('Pass both aws-access-key-id and aws-secret-access-key, or neither');
   }
 
   // Validate required fields

@@ -15,16 +15,7 @@ export async function run(): Promise<void> {
     core.info(`Looking for cache with key: ${config.input.key}`);
 
     // Initialize S3 client
-    const s3Client = new S3CacheClient(
-      {
-        region: config.input.awsRegion,
-        credentials: {
-          accessKeyId: config.input.awsAccessKeyId,
-          secretAccessKey: config.input.awsSecretAccessKey
-        }
-      },
-      config.input.s3Bucket
-    );
+    const s3Client = new S3CacheClient(config.s3ClientConfig(), config.input.s3Bucket);
 
     // Try exact key match first
     const exactKey = config.generateS3Key();

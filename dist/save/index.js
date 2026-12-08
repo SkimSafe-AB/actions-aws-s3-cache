@@ -59876,8 +59876,9 @@ class Config {
             key: core.getInput('key', { required: true, trimWhitespace: true }),
             path: core.getInput('path', { required: true, trimWhitespace: true }),
             restoreKeys: core.getInput('restore-keys', { trimWhitespace: true }),
-            awsAccessKeyId: core.getInput('aws-access-key-id', { required: true, trimWhitespace: true }),
-            awsSecretAccessKey: core.getInput('aws-secret-access-key', { required: true, trimWhitespace: true }),
+            // Both or neither: without them the SDK's default credential chain is used.
+            awsAccessKeyId: core.getInput('aws-access-key-id', { trimWhitespace: true }),
+            awsSecretAccessKey: core.getInput('aws-secret-access-key', { trimWhitespace: true }),
             awsRegion: core.getInput('aws-region', { required: true, trimWhitespace: true }),
             s3Bucket: core.getInput('s3-bucket', { required: true, trimWhitespace: true }),
             s3Prefix: core.getInput('s3-prefix', { trimWhitespace: true }) || 'github-actions-cache',
@@ -59911,10 +59912,15 @@ class Config {
         core.info(`DEBUG Config: key=${this.input.key ? 'present' : 'missing'}`);
         core.info(`DEBUG Config: paths=${this.parsedInputs.paths.join(',')}`);
         core.info(`DEBUG Config: aws-region=${this.input.awsRegion}`);
+        core.info(`DEBUG Config: aws-credentials=${this.input.awsAccessKeyId ? 'access key inputs' : 'default credential chain'}`);
         core.info(`DEBUG Config: s3-bucket=${this.input.s3Bucket}`);
         core.info(`DEBUG Config: github-repo=${this.githubContext.repository}`);
         core.info(`DEBUG Config: github-ref=${this.githubContext.ref}`);
         // Validate optional/parsed inputs
+        if (Boolean(this.input.awsAccessKeyId) !== Boolean(this.input.awsSecretAccessKey)) {
+            throw new types_1.CacheError('Pass both aws-access-key-id and aws-secret-access-key, or neither to use the AWS credentials ' +
+                'of the environment (e.g. a role assumed by aws-actions/configure-aws-credentials)');
+        }
         if (this.parsedInputs.paths.length === 0) {
             throw new types_1.CacheError('At least one path must be specified');
         }
@@ -59928,6 +59934,26 @@ class Config {
         if (this.parsedInputs.compressionMethod && !['gzip', 'zstd'].includes(this.parsedInputs.compressionMethod)) {
             throw new types_1.CacheError('compression-method must be either `gzip` or `zstd`');
         }
+    }
+    /**
+     * Settings for the S3 client. With the key inputs: those keys. Without them:
+     * no credentials, so the AWS SDK's default chain supplies them, e.g. the
+     * AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY and AWS_SESSION_TOKEN that
+     * aws-actions/configure-aws-credentials exports for a role assumed with
+     * GitHub's OIDC token. A session token cannot be passed as an input.
+     */
+    s3ClientConfig() {
+        const region = this.input.awsRegion;
+        if (!this.input.awsAccessKeyId) {
+            return { region };
+        }
+        return {
+            region,
+            credentials: {
+                accessKeyId: this.input.awsAccessKeyId,
+                secretAccessKey: this.input.awsSecretAccessKey
+            }
+        };
     }
     /**
      * Generate S3 cache key
@@ -60015,13 +60041,7 @@ async function run() {
             return;
         }
         // Initialize S3 client
-        const s3Client = new s3_1.S3CacheClient({
-            region: config.input.awsRegion,
-            credentials: {
-                accessKeyId: config.input.awsAccessKeyId,
-                secretAccessKey: config.input.awsSecretAccessKey
-            }
-        }, config.input.s3Bucket);
+        const s3Client = new s3_1.S3CacheClient(config.s3ClientConfig(), config.input.s3Bucket);
         // Generate cache key
         const s3Key = config.generateS3Key();
         cache_1.CacheUtils.logCacheInfo('save', config.input.key, config.input.s3Bucket, s3Key);

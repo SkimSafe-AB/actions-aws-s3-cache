@@ -149,6 +149,44 @@ describe('Save Action', () => {
     expect(mockInfo).toHaveBeenCalledWith('Cache saved successfully');
   });
 
+  it('should create the S3 client with the key inputs when they are set', async () => {
+    mockGetState.mockReturnValue('false');
+    mockValidatePaths.mockResolvedValue({ validPaths: ['test-path'], missingPaths: [] });
+    mockObjectExists.mockResolvedValue(true);
+
+    const { run } = await import('../save');
+    await run();
+
+    expect(S3CacheClient).toHaveBeenCalledWith(
+      {
+        region: 'us-east-1',
+        credentials: { accessKeyId: 'test-access-key', secretAccessKey: 'test-secret-key' }
+      },
+      'test-bucket'
+    );
+  });
+
+  it('should create the S3 client without credentials when no key inputs are set', async () => {
+    (core.getInput as jest.Mock).mockImplementation((name: string) => {
+      switch (name) {
+        case 'key': return 'test-key';
+        case 'path': return 'test-path';
+        case 'aws-region': return 'us-east-1';
+        case 's3-bucket': return 'test-bucket';
+        default: return '';
+      }
+    });
+    mockGetState.mockReturnValue('false');
+    mockValidatePaths.mockResolvedValue({ validPaths: ['test-path'], missingPaths: [] });
+    mockObjectExists.mockResolvedValue(true);
+
+    const { run } = await import('../save');
+    await run();
+
+    expect(mockSetFailed).not.toHaveBeenCalled();
+    expect(S3CacheClient).toHaveBeenCalledWith({ region: 'us-east-1' }, 'test-bucket');
+  });
+
   it('should call setFailed on unexpected error', async () => {
     mockGetState.mockReturnValue('false');
     mockValidatePaths.mockRejectedValue(new Error('Unexpected validation error'));

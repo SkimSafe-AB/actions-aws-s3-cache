@@ -72,13 +72,44 @@ A GitHub Actions cache implementation that stores cache data in AWS S3, providin
 | `key` | ✓ | | An explicit key for restoring and saving the cache |
 | `path` | ✓ | | A list of files, directories, and wildcard patterns to cache |
 | `restore-keys` | | | An ordered list of keys to use for restoring stale cache if no cache hit occurred for key |
-| `aws-access-key-id` | ✓ | | AWS access key ID |
-| `aws-secret-access-key` | ✓ | | AWS secret access key |
+| `aws-access-key-id` | | | AWS access key ID. Leave both key inputs empty to use the credentials of the environment (see [Credentials](#credentials)) |
+| `aws-secret-access-key` | | | AWS secret access key. Both key inputs or neither |
 | `aws-region` | ✓ | | AWS region |
 | `s3-bucket` | ✓ | | S3 bucket name for cache storage |
 | `s3-prefix` | | `github-actions-cache` | S3 key prefix for cache objects |
 | `compression-level` | | `6` | Compression level for cache archive (1-9) |
 | `fail-on-cache-miss` | | `false` | Fail the workflow if cache is not found |
+
+## Credentials
+
+Either pass both key inputs, or neither:
+
+- **Both** `aws-access-key-id` and `aws-secret-access-key`: the action uses those static keys, as it always has.
+- **Neither**: the action gives the S3 client no credentials, so the AWS SDK's default credential chain finds them: the `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` and `AWS_SESSION_TOKEN` environment variables, a web identity token file, or an instance role. This is how a role assumed with GitHub's OIDC token reaches the action, since a role's temporary credentials need a session token, which no input takes.
+- **Only one**: the action fails with an error that says so.
+
+Role example: `configure-aws-credentials` exports the role's credentials, and the post step that saves the cache reads them from the same environment.
+
+```yaml
+permissions:
+  contents: read
+  id-token: write
+
+steps:
+  - uses: aws-actions/configure-aws-credentials@v6
+    with:
+      role-to-assume: arn:aws:iam::123456789012:role/my-ci-role
+      aws-region: us-east-2
+
+  - uses: SkimSafe-AB/actions-aws-s3-cache@main
+    with:
+      key: ${{ runner.os }}-deps-${{ hashFiles('mix.lock') }}
+      path: deps
+      aws-region: us-east-2
+      s3-bucket: my-cache-bucket
+```
+
+A role session lasts one hour by default. When a job runs longer than its session, saving the cache at the end fails. Raise `role-duration-seconds` on `configure-aws-credentials` and the role's maximum session duration together.
 
 ## Outputs
 

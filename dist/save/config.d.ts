@@ -1,3 +1,4 @@
+import { S3Config } from './types';
 declare class Config {
     input: {
         key: string;
@@ -25,6 +26,14 @@ declare class Config {
         compressionMethod: string;
     };
     constructor();
+    /**
+     * Settings for the S3 client. With the key inputs: those keys. Without them:
+     * no credentials, so the AWS SDK's default chain supplies them, e.g. the
+     * AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY and AWS_SESSION_TOKEN that
+     * aws-actions/configure-aws-credentials exports for a role assumed with
+     * GitHub's OIDC token. A session token cannot be passed as an input.
+     */
+    s3ClientConfig(): S3Config;
     /**
      * Generate S3 cache key
      */

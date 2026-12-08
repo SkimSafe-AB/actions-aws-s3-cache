@@ -66,6 +66,40 @@ describe('getInputs', () => {
     expect(result.restoreKeys).toBeUndefined();
   });
 
+  it('should accept no key inputs, leaving credentials to the SDK default chain', () => {
+    mockGetInput.mockImplementation((name: string) => {
+      const inputs: Record<string, string> = {
+        'key': 'test-key',
+        'path': 'node_modules',
+        'aws-region': 'us-east-1',
+        's3-bucket': 'test-bucket'
+      };
+      return inputs[name] || '';
+    });
+    mockGetBooleanInput.mockReturnValue(false);
+
+    const result = getInputs();
+
+    expect(result.awsAccessKeyId).toBe('');
+    expect(result.awsSecretAccessKey).toBe('');
+  });
+
+  it('should throw error when only one of the key inputs is set', () => {
+    mockGetInput.mockImplementation((name: string) => {
+      const inputs: Record<string, string> = {
+        'key': 'test-key',
+        'path': 'node_modules',
+        'aws-access-key-id': 'AKIAIOSFODNN7EXAMPLE',
+        'aws-region': 'us-east-1',
+        's3-bucket': 'test-bucket'
+      };
+      return inputs[name] || '';
+    });
+    mockGetBooleanInput.mockReturnValue(false);
+
+    expect(() => getInputs()).toThrow('Pass both aws-access-key-id and aws-secret-access-key, or neither');
+  });
+
   it('should throw error for invalid compression level', () => {
     mockGetInput.mockImplementation((name: string) => {
       const inputs: Record<string, string> = {

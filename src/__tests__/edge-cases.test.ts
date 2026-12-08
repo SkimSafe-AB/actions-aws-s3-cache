@@ -328,7 +328,9 @@ describe('Edge Cases and Error Scenarios', () => {
 
   describe('Error Message Clarity', () => {
     it('should provide clear error messages for missing required inputs', () => {
-      const requiredInputs = ['key', 'path', 'aws-access-key-id', 'aws-secret-access-key', 'aws-region', 's3-bucket'];
+      // The key inputs are optional (both or neither); config.test.ts and
+      // inputs.test.ts cover them.
+      const requiredInputs = ['key', 'path', 'aws-region', 's3-bucket'];
 
       for (const missingInput of requiredInputs) {
         // Reset and set all inputs except the missing one
